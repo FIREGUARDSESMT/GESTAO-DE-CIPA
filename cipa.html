@@ -855,7 +855,8 @@ function copyLink(token){
   } else window.prompt('Copie o link:', url);
 }
 function linkBoxHtml(m){
-  if(!m || m.status!=='ativo') return '';
+  if(!m) return '';
+  if(m.status!=='ativo') return `<div class="linkbox"><div style="font-weight:600;">Link para envio de atas <span class="pill pill-muted" style="margin-left:6px;">indisponível</span></div><div class="muted" style="font-size:13px;margin-top:4px;">O link só é liberado para a gestão com status <b>Ativo</b>. Esta gestão está como "${esc(m.status||'sem status')}". Edite o mandato e marque como Ativo.</div></div>`;
   const ativo = S.links.find(l=>l.mandateId===m.id && l.ativo);
   const antigos = S.links.filter(l=>l.mandateId===m.id && !l.ativo).sort((a,b)=>(b.criadoEm||'').localeCompare(a.criadoEm||''));
   const nota = '<div class="muted" style="font-size:13px;margin:2px 0 10px;">Quem tiver este link envia e consulta as atas desta gestão, sem login. Compartilhe só com a CIPA.</div>';
@@ -945,7 +946,8 @@ function renderUserFooter(user){
   el.innerHTML = `<div style="display:flex;align-items:center;gap:10px;">
     <div style="width:30px;height:30px;border-radius:50%;background:var(--primary);color:#fff;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;flex:none;">${esc(initials)}</div>
     <div style="min-width:0;flex:1;font-size:13px;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${esc(name)}">${esc(name)}</div>
-    <button class="btn btn-sm" id="btnLogout">Sair</button></div>`;
+    <button class="btn btn-sm" id="btnLogout">Sair</button></div>
+    <div style="font-size:11px;color:var(--text-muted);margin-top:6px;">Versão 2026-12-08 · links liberados · acesso: ${S.isAdmin?'administrador':'técnico'}</div>`;
   document.getElementById('btnLogout').addEventListener('click', ()=>AU.signOut(S.auth));
 }
 
@@ -1401,8 +1403,10 @@ function gateDom(){
   if(!podeEditar('treinamentos')) hide('#btnImportTrainings,#btnGroupTraining,#btnNewTraining,[data-del-training]');
   if(!podeEditar('mandatos')) hide('#btnNewMandate,#btnNewMandateQuick,[data-edit-mandate],[data-del-mandate],[data-fix-mandate]');
   if(!podeEditar('renovacoes')) hide('[data-renewal-action],[data-start-renewal],[data-manage-renewal]');
+  if(!(podeEditar('atas') || podeEditar('registros'))) hide('[data-gen-link],[data-toggle-link]');
+  if(!podeVer('atas') && !podeVer('registros')) hide('.linkbox');
   if(!S.isAdmin){
-    hide('.linkbox,#btnSubtitulos,#btnAddUnitEmpty,#btnEditUnitInline,#btnSaveDim,#btnResetDim');
+    hide('#btnSubtitulos,#btnAddUnitEmpty,#btnEditUnitInline,#btnSaveDim,#btnResetDim');
     const eb = document.getElementById('btnEditUnit'); if(eb) eb.style.display = 'none';
   }
 }
@@ -2699,7 +2703,7 @@ function bindTabEvents(unit){
   });
   b('[data-gen-link]', async el=>{
     const m = byId(S.mandates, el.dataset.genLink); if(!m) return;
-    if(S.links.some(l=>l.mandateId===m.id && l.ativo) && !confirm('O link atual deixará de funcionar. Gerar um novo link?')) return;
+    if(S.links.some(l=>l.mandateId===m.id && l.ativo) && !confirm('O link atual deixará de funcionar para todos que o usam (inclusive a CIPA). Gerar um novo link?')) return;
     const t = await generateLink(unit, m);
     if(t) toast('Novo link gerado.', 'ok');
   });
